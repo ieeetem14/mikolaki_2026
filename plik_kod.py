@@ -5,14 +5,19 @@ import numpy as np
 st.set_page_config(page_title="Interaktywny Święty Mikołaj", page_icon="🎅", layout="centered")
 
 st.title("Interaktywny Święty Mikołaj 🎅❄️")
-st.write("Dostosuj wygląd Mikołaja za pomocą suwaków poniżej!")
+st.write("Dostosuj wygląd Mikołaja i zimową aurę za pomocą poniższych kontrolek!")
 
 # --- Kontrolki Streamlit ---
 col1, col2 = st.columns(2)
 with col1:
     beard_scale = st.slider("Rozmiar brody Mikołaja", min_value=0.5, max_value=2.0, value=1.0, step=0.1)
+    body_scale = st.slider("Wielkość ciała (brzucha)", min_value=0.6, max_value=1.5, value=1.0, step=0.1)
+    snow_count = st.slider("Intensywność opadów śniegu", min_value=10, max_value=150, value=50, step=10)
+
 with col2:
     sack_scale = st.slider("Wielkość worka z prezentami", min_value=0.5, max_value=2.0, value=1.0, step=0.1)
+    suit_color = st.color_picker("Kolor ubrania Mikołaja", "#E74C3C")
+    accent_color = st.color_picker("Kolor rękawic i butów", "#2C3E50")
 
 # --- Generowanie wykresu ---
 fig, ax = plt.subplots(figsize=(9, 9))
@@ -25,9 +30,18 @@ fig.patch.set_facecolor('#1a2a6c')
 
 # Gwiazdy w tle
 np.random.seed(42)
-stars_x = np.random.uniform(-10, 10, 60)
-stars_y = np.random.uniform(-10, 10, 60)
-ax.scatter(stars_x, stars_y, color='white', s=np.random.uniform(5, 25, 60), alpha=0.8)
+stars_x = np.random.uniform(-10, 10, 30)
+stars_y = np.random.uniform(-10, 10, 30)
+ax.scatter(stars_x, stars_y, color='white', s=np.random.uniform(5, 15, 30), alpha=0.5)
+
+# Dynamiczny opadający śnieg (generowany na żądanie na podstawie suwaka)
+np.random.seed(100)
+snow_x = np.random.uniform(-10, 10, snow_count)
+snow_y = np.random.uniform(-10, 10, snow_count)
+snow_sizes = np.random.uniform(10, 80, snow_count)
+snow_alphas = np.random.uniform(0.4, 0.9, snow_count)
+for sx, sy, size, alpha in zip(snow_x, snow_y, snow_sizes, snow_alphas):
+    ax.scatter(sx, sy, color='white', s=size, alpha=alpha, edgecolors='none', zorder=4.5)
 
 # --- 1. WOREK Z PREZENTAMI (Skalowany suwakiem) ---
 sack_radius = 2.2 * sack_scale
@@ -46,21 +60,23 @@ ribbon1 = plt.Circle((-1.8, -2.5 + sack_radius * 0.95), 0.3 * sack_scale, color=
 ax.add_patch(ribbon1)
 
 # --- 2. NOGI ---
-leg_left = plt.Rectangle((-1.2, -5.2), 0.8, 1.5, color='#E74C3C', zorder=1.5)
-leg_right = plt.Rectangle((0.4, -5.2), 0.8, 1.5, color='#E74C3C', zorder=1.5)
+leg_left = plt.Rectangle((-1.2 * body_scale, -5.2), 0.8 * body_scale, 1.5, color=suit_color, zorder=1.5)
+leg_right = plt.Rectangle((0.4 * body_scale, -5.2), 0.8 * body_scale, 1.5, color=suit_color, zorder=1.5)
 ax.add_patch(leg_left)
 ax.add_patch(leg_right)
 
-boot_left = plt.Polygon([[-1.5, -5.2], [-0.4, -5.2], [-0.4, -5.7], [-1.8, -5.7]], color='#2C3E50', zorder=1.6)
-boot_right = plt.Polygon([[0.4, -5.2], [1.5, -5.2], [1.8, -5.7], [0.4, -5.7]], color='#2C3E50', zorder=1.6)
+boot_left = plt.Polygon([[-1.5 * body_scale, -5.2], [-0.4 * body_scale, -5.2], [-0.4 * body_scale, -5.7], [-1.8 * body_scale, -5.7]], color=accent_color, zorder=1.6)
+boot_right = plt.Polygon([[0.4 * body_scale, -5.2], [1.5 * body_scale, -5.2], [1.8 * body_scale, -5.7], [0.4 * body_scale, -5.7]], color=accent_color, zorder=1.6)
 ax.add_patch(boot_left)
 ax.add_patch(boot_right)
 
-# --- 3. BRZUCH ---
-belly = plt.Circle((0, -2.2), 2.6, color='#E74C3C', zorder=2)
+# --- 3. BRZUCH (Skalowany suwakiem) ---
+belly_radius = 2.6 * body_scale
+belly = plt.Circle((0, -2.2), belly_radius, color=suit_color, zorder=2)
 ax.add_patch(belly)
 
-belt = plt.Rectangle((-2.4, -2.5), 4.8, 0.6, color='#2C3E50', zorder=2.1)
+belt_width = 4.8 * body_scale
+belt = plt.Rectangle((-belt_width / 2, -2.5), belt_width, 0.6, color='#2C3E50', zorder=2.1)
 ax.add_patch(belt)
 
 buckle_outer = plt.Rectangle((-0.5, -2.65), 1.0, 0.9, color='#F1C40F', zorder=2.2)
@@ -123,7 +139,7 @@ ax.plot(smile_x, smile_y, color='#C0392B', lw=3, solid_capstyle='round', zorder=
 # Czapka Mikołaja
 hat_x = [-1.4, 0, 1.4, 2.2, 1.8, 0]
 hat_y = [2.6, 4.8, 2.6, 3.4, 3.8, 4.8]
-hat = plt.Polygon(np.column_stack([hat_x, hat_y]), color='#E74C3C', zorder=3.3)
+hat = plt.Polygon(np.column_stack([hat_x, hat_y]), color=suit_color, zorder=3.3)
 ax.add_patch(hat)
 
 # Pompon
@@ -135,13 +151,13 @@ for x in np.linspace(-1.4, 1.4, 8):
     ax.add_patch(plt.Circle((x, 2.65), 0.35, color='white', zorder=3.4))
 
 # --- 5. RĘCE ---
-arm_left = plt.Polygon([[-1.5, -1.0], [-2.3, -1.8], [-1.8, -2.2], [-1.0, -1.5]], color='#E74C3C', zorder=2.5)
-glove_left = plt.Circle((-2.1, -2.0), 0.35, color='#2C3E50', zorder=2.6)
+arm_left = plt.Polygon([[-1.5, -1.0], [-2.3, -1.8], [-1.8, -2.2], [-1.0, -1.5]], color=suit_color, zorder=2.5)
+glove_left = plt.Circle((-2.1, -2.0), 0.35, color=accent_color, zorder=2.6)
 ax.add_patch(arm_left)
 ax.add_patch(glove_left)
 
-arm_right = plt.Polygon([[1.5, -1.0], [2.5, -0.2], [2.2, 0.3], [1.2, -0.5]], color='#E74C3C', zorder=2.5)
-glove_right = plt.Circle((2.4, 0.1), 0.35, color='#2C3E50', zorder=2.6)
+arm_right = plt.Polygon([[1.5, -1.0], [2.5, -0.2], [2.2, 0.3], [1.2, -0.5]], color=suit_color, zorder=2.5)
+glove_right = plt.Circle((2.4, 0.1), 0.35, color=accent_color, zorder=2.6)
 ax.add_patch(arm_right)
 ax.add_patch(glove_right)
 
